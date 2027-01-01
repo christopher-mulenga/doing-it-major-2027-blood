@@ -1,0 +1,138 @@
+namespace ui.doing_it_major
+
+pub const GOALS: [str; 5] = [
+    "Define my 2027 life vision",
+    "Build a consistent daily routine",
+    "Develop my ICT and programming skills",
+    "Grow my savings and manage money well",
+    "Make meaningful progress in business and work",
+]
+
+@derive(Copy, Eq)
+pub enum Msg {
+    ToggleGoal(u64),
+    AddSavings,
+    ResetSavings,
+    ShowedUp,
+    Partially,
+    Missed,
+}
+
+@derive(Copy)
+pub struct State {
+    pub goals_done: [bool; 5] = [false, false, false, false, false]
+    pub saved_kwacha: u64 = 0
+    pub daily_status: u64 = 0
+}
+
+pub fn draw(s: State, mut v: ui.View<Msg>) {
+    let t = ui.Theme.dark()
+    let completed: u64 = 0
+    for done in s.goals_done {
+        if done { completed += 1 }
+    }
+    let progress = completed.to_f32() / 5.0
+    let root = v.style(ui.Style {
+        bg: .Some(t.bg),
+        pad: ui.Insets.all(26.0),
+    })
+    let heading = v.style(ui.Style { font: ui.Font.sized(25.0, ui.FACE_SEMIBOLD) })
+    let subheading = v.style(ui.Style { font: ui.Font.sized(15.0, ui.FACE_SEMIBOLD) })
+    let muted = v.style(ui.Style { color: .Some(t.muted) })
+    let accent = v.style(ui.Style { font: ui.Font.sized(13.0, ui.FACE_SEMIBOLD) })
+    let card = v.style(ui.Style {
+        radius: 14.0,
+        corners: .Squircle,
+        bg: .Some(t.surface),
+        border_w: 1.0,
+        border: .Some(t.border),
+        clip_children: true,
+    })
+    let primary = ui.kit.ButtonStyle {
+        kind: .Primary,
+        size: .Lg,
+        radius: 10.0,
+        fill: true,
+        disabled: false,
+    }
+    v.col("root", ui.Box { h: .Fill, gap: 18.0, style: root }) { mut v =>
+        v.row("brand", ui.Box { align: .Center, gap: 8.0 }) { mut v =>
+            v.text("brand-name", "DOING IT MAJOR", accent)
+            v.space()
+            v.text("year", "2027", muted)
+        }
+
+        v.col("hero", ui.Box { gap: 8.0 }) { mut v =>
+            v.text("eyebrow", "YOUR PERSONAL COMMAND CENTRE", muted)
+            v.text("hero-title", "FACE YOUR LIMITS. BUILD BEYOND THEM.", heading)
+            v.text("hero-copy", "A year of discipline, learning, financial growth and becoming the person you intend to be.", muted)
+        }
+
+        v.col("vision-card", ui.Box { gap: 8.0, style: card }) { mut v =>
+            v.text("vision-label", "LIFE VISION", accent)
+            v.text("vision-title", "Decide how you want to live.", subheading)
+            v.text("vision-copy", "Write down the person you want to become, the values you will protect and the standards you will maintain. Let your daily decisions follow that direction.", muted)
+        }
+
+        v.col("goals-card", ui.Box { gap: 10.0, style: card }) { mut v =>
+            v.row("goals-heading", ui.Box { align: .Center }) { mut v =>
+                v.text("goals-title", "2027 priorities", subheading)
+                v.space()
+                v.text("goals-count", "${completed} of 5 complete", muted)
+            }
+            ui.kit.progress_bar(mut v, "goal-progress", v.spring("goal-progress-value", progress, motion.REFLOW), 0.0, .Dark)
+            for i in 0..5u64 {
+                if i > 0 { ui.kit.divider_h(mut v, "goal-divider-${i}", .Dark) }
+                ui.kit.switch(mut v, GOALS[i], GOALS[i], s.goals_done[i], .ToggleGoal(i), .Dark)
+            }
+        }
+
+        v.col("finance-card", ui.Box { gap: 10.0, style: card }) { mut v =>
+            v.text("finance-label", "FINANCIAL GROWTH", accent)
+            v.text("saved-value", "K${s.saved_kwacha}", heading)
+            v.text("savings-target", "Minimum annual target: K60,000", muted)
+            v.text("savings-monthly", "Monthly baseline: K1,500", muted)
+            v.row("savings-actions", ui.Box { gap: 8.0 }) { mut v =>
+                ui.kit.button(mut v, "add-savings", "Record K500", primary, .Dark, .AddSavings)
+                ui.kit.button(mut v, "reset-savings", "Reset demo amount", primary, .Dark, .ResetSavings)
+            }
+        }
+
+        v.col("daily-card", ui.Box { gap: 10.0, style: card }) { mut v =>
+            v.text("daily-title", "Daily commitment", subheading)
+            v.text("daily-question", "Did you honour the commitments you made to yourself today?", muted)
+            v.row("daily-actions", ui.Box { gap: 8.0 }) { mut v =>
+                ui.kit.button(mut v, "showed-up", "I showed up", primary, .Dark, .ShowedUp)
+                ui.kit.button(mut v, "partially", "Partially", primary, .Dark, .Partially)
+                ui.kit.button(mut v, "missed", "Not today", primary, .Dark, .Missed)
+            }
+            let status = match s.daily_status {
+                1 => "You showed up. Keep building on that.",
+                2 => "You made partial progress. Identify the next step.",
+                3 => "Today was difficult. Reset and try again tomorrow.",
+                _ => "Your honest daily check-in will appear here.",
+            }
+            v.text("daily-result", status, muted)
+        }
+
+        v.text("footer", "DISCIPLINE MUST SURVIVE BEYOND MOTIVATION.", muted)
+    }
+}
+
+pub fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
+    match msg {
+        .ToggleGoal(i) => s.goals_done[i] = !s.goals_done[i],
+        .AddSavings => s.saved_kwacha += 500,
+        .ResetSavings => s.saved_kwacha = 0,
+        .ShowedUp => s.daily_status = 1,
+        .Partially => s.daily_status = 2,
+        .Missed => s.daily_status = 3,
+    }
+    move cmds
+}
+
+pub fn main() -> u8 {
+    provide { ui.WindowHost } {
+        ui.run("DOING IT MAJOR 2027", 920.0, 900.0, State {}, draw, on)
+    }
+}
